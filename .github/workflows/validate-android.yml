@@ -18,7 +18,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned Flutter and Android SDK
+      - name: Install pinned Flutter
         shell: bash
         run: |
           set -euo pipefail
@@ -34,9 +34,7 @@ jobs:
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
           java -version
           flutter --version
-          sdkmanager --install "platforms;android-37"
           flutter precache --android
-          flutter doctor -v
 
       - name: Resolve real dependency graph
         id: resolve
@@ -53,12 +51,33 @@ jobs:
         if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
         run: flutter test --no-pub
 
-      - name: Build debug APK for compilation validation
+      - name: Configure Android SDK platform 37
+        id: android
         if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$sdkmanager" ] || [ ! -x "$sdkmanager" ]; then
+            echo "Android command-line tools missing under $sdk_root"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "$(dirname "$sdkmanager")" >> "$GITHUB_PATH"
+          "$sdkmanager" --sdk_root="$sdk_root" --install "platforms;android-37"
+          flutter config --android-sdk "$sdk_root"
+          flutter doctor -v
+
+      - name: Build debug APK for compilation validation
+        if: ${{ !cancelled() && steps.android.outcome == 'success' }}
         run: flutter build apk --debug --no-pub
 
       - name: Compile unsigned release APK
-        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.android.outcome == 'success' }}
         run: flutter build apk --release --no-pub
 
       - name: Preserve resolver-produced lockfile for review
