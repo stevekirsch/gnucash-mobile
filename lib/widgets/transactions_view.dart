@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 class TransactionsView extends StatelessWidget {
   final List<Transaction> transactions;
 
-  TransactionsView({Key key, @required this.transactions}) : super(key: key);
+  TransactionsView({Key? key, required this.transactions}) : super(key: key);
 
 
   @override
@@ -27,8 +27,10 @@ class TransactionsView extends StatelessWidget {
           }
 
           final _transaction = this.transactions[i];
-          final _simpleCurrencyValue = _simpleCurrencyNumberFormat
-              .format(_simpleCurrencyNumberFormat.parse(_transaction.amount.toString()));
+          final amount = _transaction.amount;
+          final _simpleCurrencyValue = amount == null
+              ? "Invalid amount"
+              : _simpleCurrencyNumberFormat.format(amount);
           return Dismissible(
             background: Container(color: Colors.red),
             key: Key(_transaction.description + _transaction.fullAccountName),
@@ -41,10 +43,7 @@ class TransactionsView extends StatelessWidget {
                 title: Text(
                   _transaction.description,
                 ),
-                trailing: Text(_simpleCurrencyValue),
-                onTap: () {
-                  print(_transaction);
-                }),
+                trailing: Text(_simpleCurrencyValue)),
           );
         },
         padding: EdgeInsets.all(16.0),

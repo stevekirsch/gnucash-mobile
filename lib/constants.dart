@@ -13,47 +13,37 @@ class Constants {
   static TextStyle biggerFont = TextStyle(fontSize: 18.0);
 
   static ThemeData lightTheme = ThemeData(
-    backgroundColor: lightBG,
+    useMaterial3: false,
     primaryColor: lightPrimary,
-    accentColor: lightAccent,
+    colorScheme: ColorScheme.light(primary: lightAccent, secondary: lightAccent),
     scaffoldBackgroundColor: lightBG,
-    appBarTheme: AppBarTheme(
+    appBarTheme: AppBarThemeData(
+      backgroundColor: darkBG,
+      foregroundColor: lightBG,
       elevation: 0,
-      textTheme: TextTheme(
-        headline6: TextStyle(
-          color: Colors.black,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-        ),
+      titleTextStyle: TextStyle(
+        color: lightBG,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
       ),
     ),
   );
 
   static ThemeData darkTheme = ThemeData(
+    useMaterial3: false,
     brightness: Brightness.dark,
-    backgroundColor: darkBG,
     primaryColor: darkPrimary,
-    accentColor: darkAccent,
+    colorScheme: ColorScheme.dark(primary: darkAccent, secondary: darkAccent),
     scaffoldBackgroundColor: darkBG,
-    appBarTheme: AppBarTheme(
+    appBarTheme: AppBarThemeData(
       backgroundColor: darkBG,
+      foregroundColor: lightBG,
       elevation: 0,
-      textTheme: TextTheme(
-        headline6: TextStyle(
-          color: lightBG,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-        ),
+      titleTextStyle: TextStyle(
+        color: lightBG,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
       ),
     ),
   );
-
-  // static List<T> map<T>(List list, Function handler) {
-  //   List<T> result = [];
-  //   for (var i = 0; i < list.length; i++) {
-  //     result.add(handler(i, list[i]));
-  //   }
-  //
-  //   return result;
-  // }
 }

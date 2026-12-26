@@ -9,3 +9,7 @@ Capabilities:
   - Create transactions a GnuCash-compatible, double-bookkeeping fashion
   - Export said transactions for import into a standalone GnuCash instance (`File > Import > Import Transactions from CSV...`). Use the "GnuCash Export Format".
   - Set favorite debit and credit accounts for pre-populating transaction fields.
+
+## Development
+
+See [BUILD.md](BUILD.md) for the Android 17 candidate toolchain and validation steps, [MODERNIZATION.md](MODERNIZATION.md) for the release criteria, and [AUDIT.md](AUDIT.md) for outstanding findings. The maintenance branch is not ready for real financial data.

@@ -12,7 +12,7 @@ import 'account_view.dart';
 class ListOfAccounts extends StatelessWidget {
   final List<Account> accounts;
 
-  ListOfAccounts({Key key, @required this.accounts}) : super(key: key);
+  ListOfAccounts({Key? key, required this.accounts}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -39,12 +39,14 @@ class ListOfAccounts extends StatelessWidget {
                 in transactionsModel.transactionsByAccountFullName.keys) {
               if (key.startsWith(_account.fullName)) {
                 _transactions.addAll(
-                    transactionsModel.transactionsByAccountFullName[key]);
+                    transactionsModel.transactionsByAccountFullName[key]!);
               }
             }
-            final double _balance = _transactions.fold(0.0,
-                (previousValue, element) => previousValue + element.amount);
-            final _simpleCurrencyValue = _simpleCurrencyNumberFormat.format(_balance);
+            final hasInvalidAmount = _transactions.any((entry) => entry.amount == null);
+            final _simpleCurrencyValue = hasInvalidAmount
+                ? "Invalid amount"
+                : _simpleCurrencyNumberFormat.format(_transactions.fold<double>(
+                    0.0, (sum, entry) => sum + entry.amount!));
 
             return ListTile(
               title: Text(
@@ -76,7 +78,7 @@ class ListOfAccounts extends StatelessWidget {
                             backgroundColor: Constants.darkBG,
                             child: Icon(Icons.add),
                             onPressed: () async {
-                              final _success = await Navigator.push(
+                              final _success = await Navigator.push<bool>(
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => TransactionForm(
@@ -85,7 +87,7 @@ class ListOfAccounts extends StatelessWidget {
                                 ),
                               );
 
-                              if (_success != null && _success) {
+                              if (context.mounted && _success == true) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                         content: Text("Transaction created!")));

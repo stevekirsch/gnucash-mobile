@@ -1,6 +1,5 @@
 import 'dart:collection';
 import 'dart:convert';
-import 'dart:core';
 import 'dart:io';
 
 import 'package:csv/csv.dart';
@@ -12,22 +11,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Account {
   double balance = 0.0; // non-standard
   List<Account> children = []; // non-standard
-  String code;
-  String commodityM;
-  String commodityN;
-  String color;
-  String description;
-  String fullName;
-  bool hidden;
-  String notes;
-  String parentFullName; // non-standard
-  bool placeholder; // Whether transactions can be placed in this account?
-  bool tax;
-  String type;
-  String name;
+  late String code;
+  late String commodityM;
+  late String commodityN;
+  late String color;
+  late String description;
+  late String fullName;
+  late bool hidden;
+  late String notes;
+  String parentFullName = ''; // non-standard
+  late bool placeholder; // Whether transactions can be placed in this account?
+  late bool tax;
+  late String type;
+  late String name;
 
   Account.fromJson(Map<String, dynamic> json) {
-    this.balance = json['balance'];
+    balance = (json['balance'] as num).toDouble();
     this.children = [];
     if (json['children'] != null) {
       final List<dynamic> rawChildren = json['children'];
@@ -44,7 +43,7 @@ class Account {
     hidden = json['hidden'];
     name = json['name'];
     notes = json['notes'];
-    parentFullName = json['parentFullName'];
+    parentFullName = json['parentFullName'] as String? ?? '';
     placeholder = json['placeholder'];
     tax = json['tax'];
     type = json['type'];
@@ -73,8 +72,7 @@ class Account {
   }
 
   Account.fromList(List<dynamic> items) {
-    final trimmed = [];
-    for (var item in items) trimmed.add(item.trim());
+    final trimmed = items.map((item) => (item as String).trim()).toList();
 
     this.type = trimmed[0];
     this.fullName = trimmed[1];
@@ -91,8 +89,8 @@ class Account {
   }
 
   @override
-  toString() {
-    return "Account{balance: ${this.balance}, children: List<Account>[${this.children ?? [].length}], code: ${this.code}, commodityM: ${this.commodityM}, commodityN: ${this.commodityN}, color: ${this.color}, description: ${this.description}, fullName: ${this.fullName}, hidden: ${this.hidden}, notes: ${this.notes}, parentFullName: ${this.parentFullName}, placeholder: ${this.placeholder}, tax: ${this.tax}, type: ${this.type}, name: ${this.name}}";
+  String toString() {
+    return "Account{balance: ${this.balance}, children: List<Account>[${children.length}], code: ${this.code}, commodityM: ${this.commodityM}, commodityN: ${this.commodityN}, color: ${this.color}, description: ${this.description}, fullName: ${this.fullName}, hidden: ${this.hidden}, notes: ${this.notes}, parentFullName: ${this.parentFullName}, placeholder: ${this.placeholder}, tax: ${this.tax}, type: ${this.type}, name: ${this.name}}";
   }
 }
 
@@ -111,7 +109,7 @@ class AccountsModel extends ChangeNotifier {
 
   List<Account> _validTransactionAccounts = [];
 
-  Future<Account> get favoriteDebitAccount async {
+  Future<Account?> get favoriteDebitAccount async {
     final prefs = await _prefs;
     final favoriteDebitAccountString = prefs.getString('favoriteDebitAccount');
 
@@ -136,10 +134,10 @@ class AccountsModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Account> get favoriteCreditAccount async {
+  Future<Account?> get favoriteCreditAccount async {
     final prefs = await _prefs;
     final favoriteCreditAccountString =
-        prefs.getString('favoriteCreditAccount') ?? null;
+        prefs.getString('favoriteCreditAccount');
 
     if (favoriteCreditAccountString != null) {
       return Account.fromJson(jsonDecode(favoriteCreditAccountString));
@@ -164,7 +162,7 @@ class AccountsModel extends ChangeNotifier {
 
   final List<Account> _recentCreditAccounts = [];
   final List<Account> _recentDebitAccounts = [];
-  List<Account> _accounts;
+  List<Account> _accounts = [];
 
   UnmodifiableListView<Account> get validTransactionAccounts =>
       UnmodifiableListView(_validTransactionAccounts);
@@ -173,7 +171,15 @@ class AccountsModel extends ChangeNotifier {
   UnmodifiableListView<Account> get recentDebitAccounts =>
       UnmodifiableListView(_recentDebitAccounts);
 
-  List<Account> parseAccountCSV(String csv) {
+  Account? findValidAccount(String? fullName) {
+    if (fullName == null) return null;
+    for (final account in _validTransactionAccounts) {
+      if (account.fullName == fullName) return account;
+    }
+    return null;
+  }
+
+  List<Account> parseAccountCSV(String csv, {bool updateState = true}) {
     var _detector = new FirstOccurrenceSettingsDetector(
       eols: ['\r\n', '\n'],
     );
@@ -207,26 +213,31 @@ class AccountsModel extends ChangeNotifier {
         _transactionAccounts.add(_account);
       }
     }
-    _validTransactionAccounts = _transactionAccounts;
 
     final _lookup = Map<String, Account>();
     final List<Account> _hierarchicalAccounts = [];
 
     for (var _account in _accounts) {
       if (_lookup.containsKey(_account.parentFullName)) {
-        final _parent = _lookup[_account.parentFullName];
-        _parent.children.add(_account);
+        final parent = _lookup[_account.parentFullName]!;
+        parent.children.add(_account);
       } else {
         _hierarchicalAccounts.add(_account);
       }
 
       _lookup[_account.fullName] = _account;
     }
+    if (updateState) _validTransactionAccounts = _transactionAccounts;
     return _hierarchicalAccounts;
   }
 
   Future<List<Account>> get accounts async {
     final file = await _localFile;
+    if (!await file.exists()) {
+      _accounts = [];
+      _validTransactionAccounts = [];
+      return [];
+    }
     String csvString = await file.readAsString();
     final _parsedAccounts = parseAccountCSV(csvString);
     _accounts = _parsedAccounts;
@@ -238,9 +249,13 @@ class AccountsModel extends ChangeNotifier {
     return _accounts.firstWhere((element) => element.fullName == fullName);
   }
 
-  void addAll(String csv) async {
+  Future<void> addAll(String csv) async {
+    // Check the existing parser before touching stored accounts. Full schema
+    // validation and recovery-safe replacement are tracked in AUDIT.md.
+    final parsed = parseAccountCSV(csv, updateState: false);
+    if (parsed.isEmpty) throw const FormatException('No account records');
     final file = await _localFile;
-    file.writeAsString(csv);
+    await file.writeAsString(csv, flush: true);
 
     notifyListeners();
   }

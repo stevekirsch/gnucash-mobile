@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -13,24 +13,25 @@ class Intro extends StatelessWidget {
       child: TextButton(
         style: ButtonStyle(
           backgroundColor:
-              MaterialStateProperty.all<Color>(Constants.darkAccent),
+              WidgetStateProperty.all<Color>(Constants.darkAccent),
         ),
         onPressed: () async {
-          FilePickerResult result = await FilePicker.platform.pickFiles();
-
-          if (result != null) {
-            try {
-              final _file = File(result.files.single.path);
-              String contents = await _file.readAsString();
-              Provider.of<AccountsModel>(context, listen: false)
-                  .addAll(contents);
-            } catch (e) {
-              print(e);
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(
-                    "Oops, something went wrong while importing. Please correct any errors in your Accounts CSV and try again."),
-              ));
-            }
+          try {
+            final file = await FilePicker.pickFile(
+              type: FileType.custom,
+              allowedExtensions: ['csv'],
+            );
+            if (file == null || !context.mounted) return;
+            final contents = utf8.decode(await file.readAsBytes());
+            if (!context.mounted) return;
+            await Provider.of<AccountsModel>(context, listen: false)
+                .addAll(contents);
+          } catch (_) {
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(
+                  "Oops, something went wrong while importing. Please correct any errors in your Accounts CSV and try again."),
+            ));
           }
         },
         child: Text(

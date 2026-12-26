@@ -19,10 +19,10 @@ class Favorites extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                FutureBuilder<Account>(
+                FutureBuilder<Account?>(
                     future: Provider.of<AccountsModel>(context, listen: false)
                         .favoriteDebitAccount,
-                    builder: (context, AsyncSnapshot<Account> snapshot) {
+                    builder: (context, AsyncSnapshot<Account?> snapshot) {
                       return DropdownButton<Account>(
                         hint: Text("Favorite Debit Account"),
                         isExpanded: true,
@@ -37,19 +37,15 @@ class Favorites extends StatelessWidget {
                           );
                         }).toList(),
                         onChanged: (value) {
-                          accounts.setFavoriteDebitAccount(value);
+                          if (value != null) accounts.setFavoriteDebitAccount(value);
                         },
-                        value: snapshot.hasData
-                            ? accounts.validTransactionAccounts.firstWhere(
-                                (account) =>
-                                    account.fullName == snapshot.data.fullName)
-                            : null,
+                        value: accounts.findValidAccount(snapshot.data?.fullName),
                       );
                     }),
-                FutureBuilder<Account>(
+                FutureBuilder<Account?>(
                     future: Provider.of<AccountsModel>(context, listen: false)
                         .favoriteCreditAccount,
-                    builder: (context, AsyncSnapshot<Account> snapshot) {
+                    builder: (context, AsyncSnapshot<Account?> snapshot) {
                       return DropdownButton<Account>(
                         hint: Text("Favorite Credit Account"),
                         isExpanded: true,
@@ -64,13 +60,9 @@ class Favorites extends StatelessWidget {
                           );
                         }).toList(),
                         onChanged: (value) {
-                          accounts.setFavoriteCreditAccount(value);
+                          if (value != null) accounts.setFavoriteCreditAccount(value);
                         },
-                        value: snapshot.hasData
-                            ? accounts.validTransactionAccounts.firstWhere(
-                                (account) =>
-                                    account.fullName == snapshot.data.fullName)
-                            : null,
+                        value: accounts.findValidAccount(snapshot.data?.fullName),
                       );
                     }),
                 Divider(
@@ -80,7 +72,7 @@ class Favorites extends StatelessWidget {
                 TextButton(
                   style: ButtonStyle(
                     backgroundColor:
-                        MaterialStateProperty.all<Color>(Constants.darkAccent),
+                        WidgetStateProperty.all<Color>(Constants.darkAccent),
                   ),
                   onPressed: () {
                     accounts.removeFavoriteDebitAccount();
@@ -95,7 +87,7 @@ class Favorites extends StatelessWidget {
                 TextButton(
                   style: ButtonStyle(
                     backgroundColor:
-                        MaterialStateProperty.all<Color>(Constants.darkAccent),
+                        WidgetStateProperty.all<Color>(Constants.darkAccent),
                   ),
                   onPressed: () {
                     accounts.removeFavoriteCreditAccount();

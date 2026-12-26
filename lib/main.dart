@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +48,7 @@ class MyApp extends StatelessWidget {
 }
 
 class MyHomePage extends StatefulWidget {
-  MyHomePage({Key key, this.title}) : super(key: key);
+  MyHomePage({Key? key, required this.title}) : super(key: key);
 
   final String title;
 
@@ -65,7 +65,7 @@ class _MyHomePageState extends State<MyHomePage> {
       return FutureBuilder<List<Account>>(
           future: Provider.of<AccountsModel>(context, listen: false).accounts,
           builder: (context, AsyncSnapshot<List<Account>> snapshot) {
-            final accounts = snapshot.hasData ? snapshot.data : [];
+            final accounts = snapshot.data ?? <Account>[];
             final _hasImported = accounts.length > 0;
 
             return Scaffold(
@@ -102,36 +102,36 @@ class _MyHomePageState extends State<MyHomePage> {
                           return;
                         }
 
-                        FilePickerResult result =
-                            await FilePicker.platform.pickFiles();
-
-                        if (result != null) {
-                          try {
-                            final _file = File(result.files.single.path);
-                            String contents = await _file.readAsString();
-                            Provider.of<AccountsModel>(context, listen: false)
-                                .addAll(contents);
-                            Navigator.pop(context);
-                          } catch (e) {
-                            print(e);
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(
-                                  "Oops, something went wrong while importing. Please correct any errors in your Accounts CSV and try again."),
-                            ));
-                          }
+                        try {
+                          final file = await FilePicker.pickFile(
+                            type: FileType.custom,
+                            allowedExtensions: ['csv'],
+                          );
+                          if (file == null || !context.mounted) return;
+                          final contents = utf8.decode(await file.readAsBytes());
+                          if (!context.mounted) return;
+                          await Provider.of<AccountsModel>(context, listen: false)
+                              .addAll(contents);
+                          if (context.mounted) Navigator.pop(context);
+                        } catch (_) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(
+                                "Oops, something went wrong while importing. Please correct any errors in your Accounts CSV and try again."),
+                          ));
                         }
                       }),
                   ListTile(
                       title: Text('Export'),
                       onTap: () async {
-                        final _success = await Navigator.push(
+                        final _success = await Navigator.push<bool>(
                           context,
                           MaterialPageRoute(
                             builder: (context) => Export(),
                           ),
                         );
 
-                        if (_success != null && _success) {
+                        if (context.mounted && _success == true) {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                               content: Text("Transactions exported!")));
@@ -160,23 +160,23 @@ class _MyHomePageState extends State<MyHomePage> {
                           Navigator.of(context).pop();
                         });
                       }),
-                  FutureBuilder(
+                  FutureBuilder<List<Transaction>?>(
                     future:
                         Provider.of<TransactionsModel>(context, listen: true)
                             .transactions,
                     builder:
-                        (context, AsyncSnapshot<List<Transaction>> snapshot) {
+                        (context, AsyncSnapshot<List<Transaction>?> snapshot) {
                       return ListTile(
                           title: Text(
-                              'Delete ${snapshot.hasData ? snapshot.data.length ~/ 2 : 0} Transaction(s)'),
+                              'Delete ${(snapshot.data?.length ?? 0) ~/ 2} Transaction(s)'),
                           onTap: () {
-                            if (!snapshot.hasData ||
-                                snapshot.data.length == 0) {
+                            if (snapshot.data?.isEmpty ?? true) {
                               Navigator.pop(context);
                               ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                       content:
                                           Text("No transactions to delete.")));
+                              return;
                             }
 
                             _showConfirm(context, 'Are you sure you want to delete transactions?', () {
@@ -200,14 +200,14 @@ class _MyHomePageState extends State<MyHomePage> {
                         backgroundColor: Constants.darkBG,
                         child: Icon(Icons.add),
                         onPressed: () async {
-                          final _success = await Navigator.push(
+                          final _success = await Navigator.push<bool>(
                             context,
                             MaterialPageRoute(
                               builder: (context) => TransactionForm(),
                             ),
                           );
 
-                          if (_success != null && _success) {
+                          if (context.mounted && _success == true) {
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                                 content: Text("Transaction created!")));
                           }
@@ -220,8 +220,8 @@ class _MyHomePageState extends State<MyHomePage> {
     });
   }
 
-  void _showConfirm(BuildContext context, String message, Function() onConfirm, Function() onCancel) async {
-    return showDialog<void>(
+  Future<void> _showConfirm(BuildContext context, String message, Function() onConfirm, Function() onCancel) async {
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {

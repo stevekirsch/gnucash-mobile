@@ -1,6 +1,6 @@
 # GnuCash Mobile — Modernization Plan
 
-Status: Approved governing decisions; implementation and validation pending.
+Status: Static audit completed ([AUDIT.md](AUDIT.md)); candidate toolchain/source migration staged ([BUILD.md](BUILD.md)); dependency resolution, builds and runtime validation pending.
 Initial milestone: Android 17 stabilization.
 
 ## Objective

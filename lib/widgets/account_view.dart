@@ -11,7 +11,7 @@ import '../constants.dart';
 class AccountView extends StatelessWidget {
   final Account account;
 
-  AccountView({Key key, @required this.account}) : super(key: key);
+  AccountView({Key? key, required this.account}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -28,14 +28,14 @@ class AccountView extends StatelessWidget {
             backgroundColor: Constants.darkBG,
             child: Icon(Icons.add),
             onPressed: () async {
-              final _success = await Navigator.push(
+              final _success = await Navigator.push<bool>(
                 context,
                 MaterialPageRoute(
                   builder: (context) => TransactionForm(),
                 ),
               );
 
-              if (_success != null && _success) {
+              if (context.mounted && _success == true) {
                 ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text("Transaction created!")));
               }
@@ -73,7 +73,7 @@ class AccountView extends StatelessWidget {
             backgroundColor: Constants.darkBG,
             child: Icon(Icons.add),
             onPressed: () async {
-              final _success = await Navigator.push(
+              final _success = await Navigator.push<bool>(
                 context,
                 MaterialPageRoute(
                   builder: (context) => TransactionForm(
@@ -82,7 +82,7 @@ class AccountView extends StatelessWidget {
                 ),
               );
 
-              if (_success != null && _success) {
+              if (context.mounted && _success == true) {
                 ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text("Transaction created!")));
               }

@@ -7,32 +7,31 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 class Transaction {
-  String date;
-  String id;
-  int number;
-  String description;
-  String notes;
-  String commodityCurrency;
-  String voidReason;
-  String action;
-  String memo;
-  String fullAccountName;
-  String accountName;
-  String amountWithSymbol;
-  double amount;
-  String reconcile = "n";
-  String reconcileDate;
-  int ratePrice;
+  String? date;
+  String id = '';
+  int? number;
+  String description = '';
+  String? notes;
+  String? commodityCurrency;
+  String? voidReason;
+  String? action;
+  String? memo;
+  String fullAccountName = '';
+  String? accountName;
+  String? amountWithSymbol;
+  double? amount;
+  String? reconcile = "n";
+  String? reconcileDate;
+  int? ratePrice;
 
   Transaction();
 
   Transaction.fromList(List<dynamic> items) {
-    final trimmed = [];
-    for (var item in items) trimmed.add(item.trim());
+    final trimmed = items.map((item) => (item as String).trim()).toList();
 
-    this.date = trimmed[0] ?? "";
+    this.date = trimmed[0];
     this.id = trimmed[1];
-    this.number = int.tryParse(trimmed[2]) ?? null;
+    this.number = int.tryParse(trimmed[2]);
     this.description = trimmed[3];
     this.notes = trimmed[4];
     this.commodityCurrency = trimmed[5];
@@ -42,29 +41,29 @@ class Transaction {
     this.fullAccountName = trimmed[9];
     this.accountName = trimmed[10];
     this.amountWithSymbol = trimmed[11];
-    this.amount = double.tryParse(trimmed[12]) ?? null;
+    this.amount = double.tryParse(trimmed[12]);
     this.reconcile = trimmed[13];
     this.reconcileDate = trimmed[14];
-    this.ratePrice = int.tryParse(trimmed[15]) ?? null;
+    this.ratePrice = int.tryParse(trimmed[15]);
   }
 
   @override
-  toString() {
+  String toString() {
     return """Transaction{date: ${this.date}, id: ${this.id}, number: ${this.number}, description: ${this.description}, notes: ${this.notes}, commodityCurrency: ${this.commodityCurrency}, voidReason: ${this.voidReason}, action: ${this.action}, memo: ${this.memo}, fullAccountName: ${this.fullAccountName}, accountName: ${this.accountName}, amountWithSymbol: ${this.amountWithSymbol}, amount: ${this.amount}, reconcile: ${this.reconcile}, reconcileDate: ${this.reconcileDate}, ratePrice: ${this.ratePrice}}""";
   }
 
   List<dynamic> toList() {
     return [
       this.date ?? "",
-      this.id ?? "",
+      this.id,
       this.number ?? "",
-      this.description ?? "",
+      this.description,
       this.notes ?? "",
       this.commodityCurrency ?? "",
       this.voidReason ?? "",
       this.action ?? "",
       this.memo ?? "",
-      this.fullAccountName ?? "",
+      this.fullAccountName,
       this.accountName ?? "",
       this.amountWithSymbol ?? "",
       this.amount ?? "",
@@ -86,7 +85,7 @@ class TransactionsModel extends ChangeNotifier {
     return File('$path/transactions.csv');
   }
 
-  Future<String> readTransactionsCsv() async {
+  Future<String?> readTransactionsCsv() async {
     try {
       final _file = await _localFile;
       final _string = await _file.readAsString();
@@ -105,7 +104,7 @@ class TransactionsModel extends ChangeNotifier {
     return UnmodifiableMapView(_transactionsByAccountFullName);
   }
 
-  Future<UnmodifiableListView<Transaction>> get transactions async {
+  Future<UnmodifiableListView<Transaction>?> get transactions async {
     try {
       final file = await _localFile;
       String contents = await file.readAsString();
@@ -132,7 +131,7 @@ class TransactionsModel extends ChangeNotifier {
         // Add to representation of balances
         if (_transactionsByAccountFullName
             .containsKey(_transaction.fullAccountName)) {
-          _transactionsByAccountFullName[_transaction.fullAccountName]
+          _transactionsByAccountFullName[_transaction.fullAccountName]!
               .add(_transaction);
         } else {
           _transactionsByAccountFullName[_transaction.fullAccountName] = [
@@ -151,26 +150,22 @@ class TransactionsModel extends ChangeNotifier {
     }
   }
 
-  void addAll(List<Transaction> transactions) async {
+  Future<void> addAll(List<Transaction> transactions) async {
     final file = await _localFile;
     final _csvString = const ListToCsvConverter(eol: "\n")
         .convert(transactions.map((t) => t.toList()).toList());
 
-    try {
-      file.writeAsString(
-        "$_csvString\n",
-        mode: FileMode.append,
-      );
-    } catch (e) {
-      print("addAll error");
-      print(e);
-    }
+    await file.writeAsString(
+      "$_csvString\n",
+      mode: FileMode.append,
+      flush: true,
+    );
 
     // Add to representation of balances
     for (var _transaction in transactions) {
       if (_transactionsByAccountFullName
           .containsKey(_transaction.fullAccountName)) {
-        _transactionsByAccountFullName[_transaction.fullAccountName]
+        _transactionsByAccountFullName[_transaction.fullAccountName]!
             .add(_transaction);
       } else {
         _transactionsByAccountFullName[_transaction.fullAccountName] = [
