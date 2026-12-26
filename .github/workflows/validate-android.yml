@@ -39,15 +39,24 @@ jobs:
       - name: Resolve real dependency graph
         id: resolve
         run: |
-          # The historical lock retained platform 3.0.2 (uses removed Dart API).
-          # Remove this targeted upgrade once the generated lockfile is committed.
-          flutter pub upgrade platform
+          # Generate a fresh transitive graph against the exact direct constraints.
+          # The old lock retained platform and file versions incompatible with Dart.
+          # Remove this one-time upgrade after the solver-produced lock is committed.
+          flutter pub upgrade
           flutter pub get
           echo "BEGIN_RESOLVED_LOCK"
           cat pubspec.lock
           echo "END_RESOLVED_LOCK"
           flutter pub deps --style=compact
           flutter pub outdated
+
+      - name: Format changed Dart sources
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        run: |
+          dart format lib test
+          echo "BEGIN_FORMAT_PATCH"
+          git diff -- lib test
+          echo "END_FORMAT_PATCH"
 
       - name: Flutter analysis
         if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
