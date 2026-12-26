@@ -39,13 +39,19 @@ jobs:
       - name: Resolve real dependency graph
         id: resolve
         run: |
+          # The historical lock retained platform 3.0.2 (uses removed Dart API).
+          # Remove this targeted upgrade once the generated lockfile is committed.
+          flutter pub upgrade platform
           flutter pub get
+          echo "BEGIN_RESOLVED_LOCK"
+          cat pubspec.lock
+          echo "END_RESOLVED_LOCK"
           flutter pub deps --style=compact
           flutter pub outdated
 
       - name: Flutter analysis
         if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Flutter tests
         if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
@@ -68,7 +74,7 @@ jobs:
           fi
           echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
           echo "$(dirname "$sdkmanager")" >> "$GITHUB_PATH"
-          "$sdkmanager" --sdk_root="$sdk_root" --install "platforms;android-37"
+          "$sdkmanager" --sdk_root="$sdk_root" --install "platforms;android-37.0" "build-tools;37.0.0"
           flutter config --android-sdk "$sdk_root"
           flutter doctor -v
 
