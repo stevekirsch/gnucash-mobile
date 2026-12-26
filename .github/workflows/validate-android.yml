@@ -1,0 +1,71 @@
+name: Android 17 build validation
+
+on:
+  push:
+    branches: [maintenance/android-17]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Flutter and Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${JAVA_HOME_17_X64:-}" ]; then
+            echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+            echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+            export JAVA_HOME="$JAVA_HOME_17_X64"
+            export PATH="$JAVA_HOME/bin:$PATH"
+          fi
+          git clone --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "ab2912035e160d9cad6306df307576da6128ebdb"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          java -version
+          flutter --version
+          sdkmanager --install "platforms;android-37"
+          flutter precache --android
+          flutter doctor -v
+
+      - name: Resolve real dependency graph
+        id: resolve
+        run: |
+          flutter pub get
+          flutter pub deps --style=compact
+          flutter pub outdated
+
+      - name: Flutter analysis
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        run: flutter analyze
+
+      - name: Flutter tests
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        run: flutter test --no-pub
+
+      - name: Build debug APK for compilation validation
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        run: flutter build apk --debug --no-pub
+
+      - name: Compile unsigned release APK
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        run: flutter build apk --release --no-pub
+
+      - name: Preserve resolver-produced lockfile for review
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: resolved-pubspec-lock
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 7
