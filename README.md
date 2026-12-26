@@ -12,4 +12,4 @@ Capabilities:
 
 ## Development
 
-See [BUILD.md](BUILD.md) for the Android 17 candidate toolchain and validation steps, [MODERNIZATION.md](MODERNIZATION.md) for the release criteria, and [AUDIT.md](AUDIT.md) for outstanding findings. The maintenance branch is not ready for real financial data.
+See [BUILD.md](BUILD.md) for the Android 17 compiled toolchain, validation evidence and local build steps, [MODERNIZATION.md](MODERNIZATION.md) for the release criteria, and [AUDIT.md](AUDIT.md) for outstanding findings. The maintenance branch is not ready for real financial data.

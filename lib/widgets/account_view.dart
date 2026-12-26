@@ -23,25 +23,26 @@ class AccountView extends StatelessWidget {
           title: Text(this.account.fullName),
         ),
         body: ListOfAccounts(accounts: this.account.children),
-        floatingActionButton: Builder(builder: (context) {
-          return FloatingActionButton(
-            backgroundColor: Constants.darkBG,
-            child: Icon(Icons.add),
-            onPressed: () async {
-              final _success = await Navigator.push<bool>(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => TransactionForm(),
-                ),
-              );
+        floatingActionButton: Builder(
+          builder: (context) {
+            return FloatingActionButton(
+              backgroundColor: Constants.darkBG,
+              child: Icon(Icons.add),
+              onPressed: () async {
+                final _success = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (context) => TransactionForm()),
+                );
 
-              if (context.mounted && _success == true) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text("Transaction created!")));
-              }
-            },
-          );
-        }),
+                if (context.mounted && _success == true) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text("Transaction created!")),
+                  );
+                }
+              },
+            );
+          },
+        ),
       );
     }
 
@@ -62,33 +63,38 @@ class AccountView extends StatelessWidget {
           children: [
             ListOfAccounts(accounts: this.account.children),
             TransactionsView(
-                transactions: Provider.of<TransactionsModel>(context,
-                            listen: true)
-                        .transactionsByAccountFullName[this.account.fullName] ??
-                    [])
+              transactions:
+                  Provider.of<TransactionsModel>(
+                    context,
+                    listen: true,
+                  ).transactionsByAccountFullName[this.account.fullName] ??
+                  [],
+            ),
           ],
         ),
-        floatingActionButton: Builder(builder: (context) {
-          return FloatingActionButton(
-            backgroundColor: Constants.darkBG,
-            child: Icon(Icons.add),
-            onPressed: () async {
-              final _success = await Navigator.push<bool>(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => TransactionForm(
-                    toAccount: this.account,
+        floatingActionButton: Builder(
+          builder: (context) {
+            return FloatingActionButton(
+              backgroundColor: Constants.darkBG,
+              child: Icon(Icons.add),
+              onPressed: () async {
+                final _success = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        TransactionForm(toAccount: this.account),
                   ),
-                ),
-              );
+                );
 
-              if (context.mounted && _success == true) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text("Transaction created!")));
-              }
-            },
-          );
-        }),
+                if (context.mounted && _success == true) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text("Transaction created!")),
+                  );
+                }
+              },
+            );
+          },
+        ),
       ),
     );
   }

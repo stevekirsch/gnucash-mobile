@@ -69,7 +69,7 @@ class Transaction {
       this.amount ?? "",
       this.reconcile ?? "",
       this.reconcileDate ?? "",
-      this.ratePrice ?? ""
+      this.ratePrice ?? "",
     ];
   }
 }
@@ -100,7 +100,7 @@ class TransactionsModel extends ChangeNotifier {
   Map<String, List<Transaction>> _transactionsByAccountFullName = Map();
 
   UnmodifiableMapView<String, List<Transaction>>
-      get transactionsByAccountFullName {
+  get transactionsByAccountFullName {
     return UnmodifiableMapView(_transactionsByAccountFullName);
   }
 
@@ -109,9 +109,7 @@ class TransactionsModel extends ChangeNotifier {
       final file = await _localFile;
       String contents = await file.readAsString();
 
-      var _detector = new FirstOccurrenceSettingsDetector(
-        eols: ['\r\n', '\n'],
-      );
+      var _detector = new FirstOccurrenceSettingsDetector(eols: ['\r\n', '\n']);
 
       final _converter = CsvToListConverter(
         csvSettingsDetector: _detector,
@@ -129,13 +127,15 @@ class TransactionsModel extends ChangeNotifier {
         _transactions.add(_transaction);
 
         // Add to representation of balances
-        if (_transactionsByAccountFullName
-            .containsKey(_transaction.fullAccountName)) {
-          _transactionsByAccountFullName[_transaction.fullAccountName]!
-              .add(_transaction);
+        if (_transactionsByAccountFullName.containsKey(
+          _transaction.fullAccountName,
+        )) {
+          _transactionsByAccountFullName[_transaction.fullAccountName]!.add(
+            _transaction,
+          );
         } else {
           _transactionsByAccountFullName[_transaction.fullAccountName] = [
-            _transaction
+            _transaction,
           ];
         }
       }
@@ -163,13 +163,15 @@ class TransactionsModel extends ChangeNotifier {
 
     // Add to representation of balances
     for (var _transaction in transactions) {
-      if (_transactionsByAccountFullName
-          .containsKey(_transaction.fullAccountName)) {
-        _transactionsByAccountFullName[_transaction.fullAccountName]!
-            .add(_transaction);
+      if (_transactionsByAccountFullName.containsKey(
+        _transaction.fullAccountName,
+      )) {
+        _transactionsByAccountFullName[_transaction.fullAccountName]!.add(
+          _transaction,
+        );
       } else {
         _transactionsByAccountFullName[_transaction.fullAccountName] = [
-          _transaction
+          _transaction,
         ];
       }
     }

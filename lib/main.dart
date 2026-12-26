@@ -12,16 +12,19 @@ import 'package:gnucash_mobile/widgets/intro.dart';
 import 'package:gnucash_mobile/widgets/list_of_accounts.dart';
 import 'package:gnucash_mobile/widgets/transaction_form.dart';
 import 'package:provider/provider.dart';
+
 import 'constants.dart';
 
 void main() {
-  runApp(MultiProvider(
-    providers: [
-      ChangeNotifierProvider(create: (context) => AccountsModel()),
-      ChangeNotifierProvider(create: (context) => TransactionsModel()),
-    ],
-    child: MyApp(),
-  ));
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => AccountsModel()),
+        ChangeNotifierProvider(create: (context) => TransactionsModel()),
+      ],
+      child: MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -61,8 +64,9 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AccountsModel>(builder: (context, accountsModel, child) {
-      return FutureBuilder<List<Account>>(
+    return Consumer<AccountsModel>(
+      builder: (context, accountsModel, child) {
+        return FutureBuilder<List<Account>>(
           future: Provider.of<AccountsModel>(context, listen: false).accounts,
           builder: (context, AsyncSnapshot<List<Account>> snapshot) {
             final accounts = snapshot.data ?? <Account>[];
@@ -75,29 +79,30 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               body: _hasImported ? ListOfAccounts(accounts: accounts) : Intro(),
               drawer: Drawer(
-                  child: ListView(
-                padding: EdgeInsets.zero,
-                children: <Widget>[
-                  DrawerHeader(
-                    child: Text(
-                      "GnuCash Mobile",
-                      style: TextStyle(
-                        color: Constants.lightPrimary,
-                        fontSize: 20,
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: <Widget>[
+                    DrawerHeader(
+                      child: Text(
+                        "GnuCash Mobile",
+                        style: TextStyle(
+                          color: Constants.lightPrimary,
+                          fontSize: 20,
+                        ),
                       ),
+                      decoration: BoxDecoration(color: Constants.darkBG),
                     ),
-                    decoration: BoxDecoration(
-                      color: Constants.darkBG,
-                    ),
-                  ),
-                  ListTile(
+                    ListTile(
                       title: Text('Import Accounts'),
                       onTap: () async {
                         if (_hasImported) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                            content: Text(
-                                "Accounts already imported. Please remove them first."),
-                          ));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "Accounts already imported. Please remove them first.",
+                              ),
+                            ),
+                          );
                           Navigator.pop(context);
                           return;
                         }
@@ -108,119 +113,158 @@ class _MyHomePageState extends State<MyHomePage> {
                             allowedExtensions: ['csv'],
                           );
                           if (file == null || !context.mounted) return;
-                          final contents = utf8.decode(await file.readAsBytes());
+                          final contents = utf8.decode(
+                            await file.readAsBytes(),
+                          );
                           if (!context.mounted) return;
-                          await Provider.of<AccountsModel>(context, listen: false)
-                              .addAll(contents);
+                          await Provider.of<AccountsModel>(
+                            context,
+                            listen: false,
+                          ).addAll(contents);
                           if (context.mounted) Navigator.pop(context);
                         } catch (_) {
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                            content: Text(
-                                "Oops, something went wrong while importing. Please correct any errors in your Accounts CSV and try again."),
-                          ));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "Oops, something went wrong while importing. Please correct any errors in your Accounts CSV and try again.",
+                              ),
+                            ),
+                          );
                         }
-                      }),
-                  ListTile(
+                      },
+                    ),
+                    ListTile(
                       title: Text('Export'),
                       onTap: () async {
                         final _success = await Navigator.push<bool>(
                           context,
-                          MaterialPageRoute(
-                            builder: (context) => Export(),
-                          ),
+                          MaterialPageRoute(builder: (context) => Export()),
                         );
 
                         if (context.mounted && _success == true) {
                           Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text("Transactions exported!")));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text("Transactions exported!")),
+                          );
                         }
-                      }),
-                  ListTile(
+                      },
+                    ),
+                    ListTile(
                       title: Text('Favorites'),
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
-                            builder: (context) => Favorites(),
-                          ),
+                          MaterialPageRoute(builder: (context) => Favorites()),
                         );
-                      }),
-                  ListTile(
+                      },
+                    ),
+                    ListTile(
                       title: Text('Delete Accounts'),
                       onTap: () {
-                        _showConfirm(context, 'Are you sure you want to delete accounts?', () {
-                          Provider.of<AccountsModel>(context, listen: false)
-                              .removeAll();
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text("Accounts deleted.")));
-                        }, () {
-                          Navigator.of(context).pop();
-                        });
-                      }),
-                  FutureBuilder<List<Transaction>?>(
-                    future:
-                        Provider.of<TransactionsModel>(context, listen: true)
-                            .transactions,
-                    builder:
-                        (context, AsyncSnapshot<List<Transaction>?> snapshot) {
-                      return ListTile(
+                        _showConfirm(
+                          context,
+                          'Are you sure you want to delete accounts?',
+                          () {
+                            Provider.of<AccountsModel>(
+                              context,
+                              listen: false,
+                            ).removeAll();
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text("Accounts deleted.")),
+                            );
+                          },
+                          () {
+                            Navigator.of(context).pop();
+                          },
+                        );
+                      },
+                    ),
+                    FutureBuilder<List<Transaction>?>(
+                      future: Provider.of<TransactionsModel>(
+                        context,
+                        listen: true,
+                      ).transactions,
+                      builder: (context, AsyncSnapshot<List<Transaction>?> snapshot) {
+                        return ListTile(
                           title: Text(
-                              'Delete ${(snapshot.data?.length ?? 0) ~/ 2} Transaction(s)'),
+                            'Delete ${(snapshot.data?.length ?? 0) ~/ 2} Transaction(s)',
+                          ),
                           onTap: () {
                             if (snapshot.data?.isEmpty ?? true) {
                               Navigator.pop(context);
                               ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content:
-                                          Text("No transactions to delete.")));
+                                SnackBar(
+                                  content: Text("No transactions to delete."),
+                                ),
+                              );
                               return;
                             }
 
-                            _showConfirm(context, 'Are you sure you want to delete transactions?', () {
-                              Provider.of<TransactionsModel>(context,
-                                  listen: false)
-                                  .removeAll();
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                  content: Text("Transactions deleted.")));
-                            }, () {
-                              Navigator.of(context).pop();
-                            });
-                          });
-                    },
-                  ),
-                ],
-              )),
+                            _showConfirm(
+                              context,
+                              'Are you sure you want to delete transactions?',
+                              () {
+                                Provider.of<TransactionsModel>(
+                                  context,
+                                  listen: false,
+                                ).removeAll();
+                                Navigator.pop(context);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text("Transactions deleted."),
+                                  ),
+                                );
+                              },
+                              () {
+                                Navigator.of(context).pop();
+                              },
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
               floatingActionButton: _hasImported
-                  ? Builder(builder: (context) {
-                      return FloatingActionButton(
-                        backgroundColor: Constants.darkBG,
-                        child: Icon(Icons.add),
-                        onPressed: () async {
-                          final _success = await Navigator.push<bool>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => TransactionForm(),
-                            ),
-                          );
+                  ? Builder(
+                      builder: (context) {
+                        return FloatingActionButton(
+                          backgroundColor: Constants.darkBG,
+                          child: Icon(Icons.add),
+                          onPressed: () async {
+                            final _success = await Navigator.push<bool>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => TransactionForm(),
+                              ),
+                            );
 
-                          if (context.mounted && _success == true) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                content: Text("Transaction created!")));
-                          }
-                        },
-                      );
-                    })
+                            if (context.mounted && _success == true) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Transaction created!")),
+                              );
+                            }
+                          },
+                        );
+                      },
+                    )
                   : null,
             );
-          });
-    });
+          },
+        );
+      },
+    );
   }
 
-  Future<void> _showConfirm(BuildContext context, String message, Function() onConfirm, Function() onCancel) async {
+  Future<void> _showConfirm(
+    BuildContext context,
+    String message,
+    Function() onConfirm,
+    Function() onCancel,
+  ) async {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -228,21 +272,11 @@ class _MyHomePageState extends State<MyHomePage> {
         return AlertDialog(
           title: Text('Confirm'),
           content: SingleChildScrollView(
-            child: Column(
-              children: <Widget>[
-                Text(message),
-              ],
-            ),
+            child: Column(children: <Widget>[Text(message)]),
           ),
           actions: <Widget>[
-            TextButton(
-              child: Text('Yes'),
-              onPressed: onConfirm,
-            ),
-            TextButton(
-              child: Text('No'),
-              onPressed: onCancel,
-            ),
+            TextButton(child: Text('Yes'), onPressed: onConfirm),
+            TextButton(child: Text('No'), onPressed: onCancel),
           ],
         );
       },

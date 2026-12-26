@@ -1,6 +1,6 @@
 # GnuCash Mobile — Modernization Plan
 
-Status: Static audit completed ([AUDIT.md](AUDIT.md)); candidate toolchain/source migration staged ([BUILD.md](BUILD.md)); dependency resolution, builds and runtime validation pending.
+Status: Static audit completed ([AUDIT.md](AUDIT.md)); toolchain/source migration compiled and analyzed with tests passing ([BUILD.md](BUILD.md)); workflow integrity, signing, security and runtime validation pending.
 Initial milestone: Android 17 stabilization.
 
 ## Objective
@@ -75,7 +75,7 @@ These are static findings, not confirmed runtime results or a complete security 
 ## Acceptance criteria
 
 - [ ] Supported, pinned toolchain builds an installable Android release APK targeting API 37.
-- [ ] Flutter analysis and automated tests pass, or any non-blocking residual warnings are explicitly documented and reviewed.
+- [x] Flutter analysis and automated tests pass, or any non-blocking residual warnings are explicitly documented and reviewed. (Four tests passed; 12 informational UI-library deprecations documented in BUILD.md.)
 - [ ] Fresh installation starts without crashing; account-tree CSV import works, including cancellation and malformed input handling.
 - [ ] Existing transaction entry, favorites and account navigation remain functional.
 - [ ] Transactions persist across app restart; failed writes do not produce false success or silently discard data.
@@ -86,7 +86,7 @@ These are static findings, not confirmed runtime results or a complete security 
 - [ ] Dependencies and Android configuration receive a security review; material findings are resolved or explicitly accepted.
 - [ ] Android 17 runtime tests pass; release signing and installation instructions are documented without exposing secrets.
 - [ ] Shared code and dependencies remain compatible by design with iOS/iPadOS; any unavoidable platform divergence is isolated and documented.
-- [ ] Apple build/runtime validation is explicitly marked deferred until macOS/Xcode testing is available.
+- [x] Apple build/runtime validation is explicitly marked deferred until macOS/Xcode testing is available.
 
 ## Change control
 

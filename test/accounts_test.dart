@@ -9,12 +9,32 @@ void main() {
 
   test('account JSON retains the original field names and child hierarchy', () {
     final account = Account.fromList([
-      'ASSET', 'Assets', 'Assets', '', 'Synthetic root', '', '',
-      'CURRENCY', 'USD', 'F', 'F', 'T',
+      'ASSET',
+      'Assets',
+      'Assets',
+      '',
+      'Synthetic root',
+      '',
+      '',
+      'CURRENCY',
+      'USD',
+      'F',
+      'F',
+      'T',
     ]);
     final child = Account.fromList([
-      'BANK', 'Assets:Test Bank', 'Test Bank', '', '', '', '',
-      'CURRENCY', 'USD', 'F', 'F', 'F',
+      'BANK',
+      'Assets:Test Bank',
+      'Test Bank',
+      '',
+      '',
+      '',
+      '',
+      'CURRENCY',
+      'USD',
+      'F',
+      'F',
+      'F',
     ])..parentFullName = 'Assets';
     account.children.add(child);
 
@@ -32,7 +52,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final model = AccountsModel();
     addTearDown(model.dispose);
-    const csv = 'Type,Full Name,Name,Code,Description,Color,Notes,'
+    const csv =
+        'Type,Full Name,Name,Code,Description,Color,Notes,'
         'Commodity,Namespace,Hidden,Tax,Placeholder\n'
         'ASSET,Assets,Assets,,,,,USD,CURRENCY,F,F,T\n'
         'BANK,Assets:001,001,,,,,USD,CURRENCY,F,F,F\n';

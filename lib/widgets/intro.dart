@@ -12,8 +12,7 @@ class Intro extends StatelessWidget {
     return Center(
       child: TextButton(
         style: ButtonStyle(
-          backgroundColor:
-              WidgetStateProperty.all<Color>(Constants.darkAccent),
+          backgroundColor: WidgetStateProperty.all<Color>(Constants.darkAccent),
         ),
         onPressed: () async {
           try {
@@ -24,22 +23,22 @@ class Intro extends StatelessWidget {
             if (file == null || !context.mounted) return;
             final contents = utf8.decode(await file.readAsBytes());
             if (!context.mounted) return;
-            await Provider.of<AccountsModel>(context, listen: false)
-                .addAll(contents);
+            await Provider.of<AccountsModel>(
+              context,
+              listen: false,
+            ).addAll(contents);
           } catch (_) {
             if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(
-                  "Oops, something went wrong while importing. Please correct any errors in your Accounts CSV and try again."),
-            ));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  "Oops, something went wrong while importing. Please correct any errors in your Accounts CSV and try again.",
+                ),
+              ),
+            );
           }
         },
-        child: Text(
-          "Import",
-          style: TextStyle(
-            color: Constants.lightPrimary,
-          ),
-        ),
+        child: Text("Import", style: TextStyle(color: Constants.lightPrimary)),
       ),
     );
   }

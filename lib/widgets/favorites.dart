@@ -7,21 +7,24 @@ import '../constants.dart';
 class Favorites extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Consumer<AccountsModel>(builder: (context, accounts, child) {
-      return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Constants.darkBG,
-          title: Text("Favorites"),
-        ),
-        body: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32.0),
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                FutureBuilder<Account?>(
-                    future: Provider.of<AccountsModel>(context, listen: false)
-                        .favoriteDebitAccount,
+    return Consumer<AccountsModel>(
+      builder: (context, accounts, child) {
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: Constants.darkBG,
+            title: Text("Favorites"),
+          ),
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  FutureBuilder<Account?>(
+                    future: Provider.of<AccountsModel>(
+                      context,
+                      listen: false,
+                    ).favoriteDebitAccount,
                     builder: (context, AsyncSnapshot<Account?> snapshot) {
                       return DropdownButton<Account>(
                         hint: Text("Favorite Debit Account"),
@@ -37,14 +40,20 @@ class Favorites extends StatelessWidget {
                           );
                         }).toList(),
                         onChanged: (value) {
-                          if (value != null) accounts.setFavoriteDebitAccount(value);
+                          if (value != null)
+                            accounts.setFavoriteDebitAccount(value);
                         },
-                        value: accounts.findValidAccount(snapshot.data?.fullName),
+                        value: accounts.findValidAccount(
+                          snapshot.data?.fullName,
+                        ),
                       );
-                    }),
-                FutureBuilder<Account?>(
-                    future: Provider.of<AccountsModel>(context, listen: false)
-                        .favoriteCreditAccount,
+                    },
+                  ),
+                  FutureBuilder<Account?>(
+                    future: Provider.of<AccountsModel>(
+                      context,
+                      listen: false,
+                    ).favoriteCreditAccount,
                     builder: (context, AsyncSnapshot<Account?> snapshot) {
                       return DropdownButton<Account>(
                         hint: Text("Favorite Credit Account"),
@@ -60,50 +69,50 @@ class Favorites extends StatelessWidget {
                           );
                         }).toList(),
                         onChanged: (value) {
-                          if (value != null) accounts.setFavoriteCreditAccount(value);
+                          if (value != null)
+                            accounts.setFavoriteCreditAccount(value);
                         },
-                        value: accounts.findValidAccount(snapshot.data?.fullName),
+                        value: accounts.findValidAccount(
+                          snapshot.data?.fullName,
+                        ),
                       );
-                    }),
-                Divider(
-                  height: 50,
-                  color: Colors.transparent,
-                ),
-                TextButton(
-                  style: ButtonStyle(
-                    backgroundColor:
-                        WidgetStateProperty.all<Color>(Constants.darkAccent),
+                    },
                   ),
-                  onPressed: () {
-                    accounts.removeFavoriteDebitAccount();
-                  },
-                  child: Text(
-                    "Clear favorite debit account",
-                    style: TextStyle(
-                      color: Constants.lightPrimary,
+                  Divider(height: 50, color: Colors.transparent),
+                  TextButton(
+                    style: ButtonStyle(
+                      backgroundColor: WidgetStateProperty.all<Color>(
+                        Constants.darkAccent,
+                      ),
+                    ),
+                    onPressed: () {
+                      accounts.removeFavoriteDebitAccount();
+                    },
+                    child: Text(
+                      "Clear favorite debit account",
+                      style: TextStyle(color: Constants.lightPrimary),
                     ),
                   ),
-                ),
-                TextButton(
-                  style: ButtonStyle(
-                    backgroundColor:
-                        WidgetStateProperty.all<Color>(Constants.darkAccent),
-                  ),
-                  onPressed: () {
-                    accounts.removeFavoriteCreditAccount();
-                  },
-                  child: Text(
-                    "Clear favorite credit account",
-                    style: TextStyle(
-                      color: Constants.lightPrimary,
+                  TextButton(
+                    style: ButtonStyle(
+                      backgroundColor: WidgetStateProperty.all<Color>(
+                        Constants.darkAccent,
+                      ),
+                    ),
+                    onPressed: () {
+                      accounts.removeFavoriteCreditAccount();
+                    },
+                    child: Text(
+                      "Clear favorite credit account",
+                      style: TextStyle(color: Constants.lightPrimary),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

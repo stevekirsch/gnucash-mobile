@@ -8,53 +8,55 @@ class TransactionsView extends StatelessWidget {
 
   TransactionsView({Key? key, required this.transactions}) : super(key: key);
 
-
   @override
   Widget build(BuildContext context) {
     final _simpleCurrencyNumberFormat = NumberFormat.simpleCurrency(
-        locale: Localizations.localeOf(context).toString());
+      locale: Localizations.localeOf(context).toString(),
+    );
 
-    return Consumer<TransactionsModel>(builder: (context, transactions, child) {
-      final _transactionsBuilder = ListView.builder(
-        itemBuilder: (context, index) {
-          if (index.isOdd) {
-            return Divider();
-          }
+    return Consumer<TransactionsModel>(
+      builder: (context, transactions, child) {
+        final _transactionsBuilder = ListView.builder(
+          itemBuilder: (context, index) {
+            if (index.isOdd) {
+              return Divider();
+            }
 
-          final int i = index ~/ 2;
-          if (i >= this.transactions.length) {
-            return null;
-          }
+            final int i = index ~/ 2;
+            if (i >= this.transactions.length) {
+              return null;
+            }
 
-          final _transaction = this.transactions[i];
-          final amount = _transaction.amount;
-          final _simpleCurrencyValue = amount == null
-              ? "Invalid amount"
-              : _simpleCurrencyNumberFormat.format(amount);
-          return Dismissible(
-            background: Container(color: Colors.red),
-            key: Key(_transaction.description + _transaction.fullAccountName),
-            onDismissed: (direction) async {
-              transactions.remove(_transaction);
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text("Transaction removed.")));
-            },
-            child: ListTile(
-                title: Text(
-                  _transaction.description,
-                ),
-                trailing: Text(_simpleCurrencyValue)),
-          );
-        },
-        padding: EdgeInsets.all(16.0),
-        shrinkWrap: true,
-      );
+            final _transaction = this.transactions[i];
+            final amount = _transaction.amount;
+            final _simpleCurrencyValue = amount == null
+                ? "Invalid amount"
+                : _simpleCurrencyNumberFormat.format(amount);
+            return Dismissible(
+              background: Container(color: Colors.red),
+              key: Key(_transaction.description + _transaction.fullAccountName),
+              onDismissed: (direction) async {
+                transactions.remove(_transaction);
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text("Transaction removed.")));
+              },
+              child: ListTile(
+                title: Text(_transaction.description),
+                trailing: Text(_simpleCurrencyValue),
+              ),
+            );
+          },
+          padding: EdgeInsets.all(16.0),
+          shrinkWrap: true,
+        );
 
-      return Container(
-        child: this.transactions.length > 0
-            ? _transactionsBuilder
-            : Center(child: Text("No transactions.")),
-      );
-    });
+        return Container(
+          child: this.transactions.length > 0
+              ? _transactionsBuilder
+              : Center(child: Text("No transactions.")),
+        );
+      },
+    );
   }
 }

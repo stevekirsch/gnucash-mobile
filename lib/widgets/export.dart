@@ -41,9 +41,8 @@ class _ExportState extends State<Export> {
       Navigator.pop(context, true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Error exporting!')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Error exporting!')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

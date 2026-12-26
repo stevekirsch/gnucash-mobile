@@ -39,132 +39,145 @@ class _TransactionFormState extends State<TransactionForm> {
   Widget build(BuildContext context) {
     final _node = FocusScope.of(context);
     final _simpleCurrencyNumberFormat = NumberFormat.simpleCurrency(
-        locale: Localizations.localeOf(context).toString());
+      locale: Localizations.localeOf(context).toString(),
+    );
 
-    return Consumer<AccountsModel>(builder: (context, accounts, child) {
-      return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Constants.darkBG,
-          title: Text("New transaction"),
-          leading: Builder(builder: (context) {
-            return IconButton(
-              icon: const Icon(Icons.clear),
-              onPressed: () => Navigator.pop(context),
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            );
-          }),
-        ),
-        body: Form(
-          autovalidateMode: AutovalidateMode.disabled,
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            children: <Widget>[
-              Focus(
-                child: TextFormField(
-                  autofocus: true,
-                  controller: _visibleAmountInputController,
-                  decoration: const InputDecoration(
-                    hintText: 'Amount',
+    return Consumer<AccountsModel>(
+      builder: (context, accounts, child) {
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: Constants.darkBG,
+            title: Text("New transaction"),
+            leading: Builder(
+              builder: (context) {
+                return IconButton(
+                  icon: const Icon(Icons.clear),
+                  onPressed: () => Navigator.pop(context),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                );
+              },
+            ),
+          ),
+          body: Form(
+            autovalidateMode: AutovalidateMode.disabled,
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              children: <Widget>[
+                Focus(
+                  child: TextFormField(
+                    autofocus: true,
+                    controller: _visibleAmountInputController,
+                    decoration: const InputDecoration(hintText: 'Amount'),
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onEditingComplete: () => _node.nextFocus(),
+                    onSaved: (value) {
+                      final _amount = _simpleCurrencyNumberFormat
+                          .parse(value!)
+                          .toDouble();
+                      _transactions[0].amount = _amount;
+                      _transactions[0].amountWithSymbol = value;
+                      _transactions[1].amount = -_amount;
+                      _transactions[1].amountWithSymbol = "-$value";
+                    },
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter a valid amount';
+                      }
+
+                      try {
+                        final amount = _simpleCurrencyNumberFormat.parse(value);
+                        if (!amount.isFinite)
+                          return 'Please enter a valid amount';
+                      } on FormatException {
+                        return 'Please enter a valid amount';
+                      }
+                      return null;
+                    },
                   ),
-                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                  onFocusChange: (hasFocus) {
+                    if (!hasFocus) {
+                      final _rawValue =
+                          _visibleAmountInputController.value.text;
+                      if (_rawValue.isEmpty) return;
+                      final num amount;
+                      try {
+                        amount = _simpleCurrencyNumberFormat.parse(_rawValue);
+                      } on FormatException {
+                        return;
+                      }
+                      if (!amount.isFinite) return;
+                      final _simpleCurrencyValue = _simpleCurrencyNumberFormat
+                          .format(amount);
+                      _visibleAmountInputController.value =
+                          _visibleAmountInputController.value.copyWith(
+                            text: _simpleCurrencyValue,
+                          );
+                    }
+                  },
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(hintText: 'Description'),
                   onEditingComplete: () => _node.nextFocus(),
                   onSaved: (value) {
-                    final _amount = _simpleCurrencyNumberFormat.parse(value!).toDouble();
-                    _transactions[0].amount = _amount;
-                    _transactions[0].amountWithSymbol = value;
-                    _transactions[1].amount = -_amount;
-                    _transactions[1].amountWithSymbol = "-$value";
+                    _transactions[0].description = value ?? '';
+                    _transactions[1].description = value ?? '';
                   },
+                  textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter a valid amount';
-                    }
-
-                    try {
-                      final amount = _simpleCurrencyNumberFormat.parse(value);
-                      if (!amount.isFinite) return 'Please enter a valid amount';
-                    } on FormatException {
-                      return 'Please enter a valid amount';
+                      return 'Please enter a valid description';
                     }
                     return null;
                   },
                 ),
-                onFocusChange: (hasFocus) {
-                  if (!hasFocus) {
-                    final _rawValue = _visibleAmountInputController.value.text;
-                    if (_rawValue.isEmpty) return;
-                    final num amount;
-                    try {
-                      amount = _simpleCurrencyNumberFormat.parse(_rawValue);
-                    } on FormatException {
-                      return;
-                    }
-                    if (!amount.isFinite) return;
-                    final _simpleCurrencyValue =
-                        _simpleCurrencyNumberFormat.format(amount);
-                    _visibleAmountInputController.value =
-                        _visibleAmountInputController.value.copyWith(
-                      text: _simpleCurrencyValue,
-                    );
-                  }
-                },
-              ),
-              TextFormField(
-                decoration: const InputDecoration(
-                  hintText: 'Description',
-                ),
-                onEditingComplete: () => _node.nextFocus(),
-                onSaved: (value) {
-                  _transactions[0].description = value ?? '';
-                  _transactions[1].description = value ?? '';
-                },
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter a valid description';
-                  }
-                  return null;
-                },
-              ),
-              FutureBuilder<Account?>(
-                  future: Provider.of<AccountsModel>(context, listen: false)
-                      .favoriteCreditAccount,
+                FutureBuilder<Account?>(
+                  future: Provider.of<AccountsModel>(
+                    context,
+                    listen: false,
+                  ).favoriteCreditAccount,
                   builder: (context, AsyncSnapshot<Account?> snapshot) {
                     return DropdownButtonFormField<Account>(
-                        decoration: const InputDecoration(
-                          hintText: 'Credit Account',
-                        ),
-                        isExpanded: true,
-                        // TODO: Put recently used first
-                        items: accounts.validTransactionAccounts.map((account) {
-                          return DropdownMenuItem(
-                            value: account,
-                            child: Text(
-                              account.fullName,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {},
-                        onSaved: (value) {
-                          if (value == null) return;
-                          _transactions[0].fullAccountName = value.fullName;
-                          _transactions[0].accountName = value.name;
-                        },
-                        validator: (value) {
-                          if (value == null) {
-                            return 'Please enter a valid account to credit.';
-                          }
-                          return null;
-                        },
-                        initialValue: accounts.findValidAccount(snapshot.data?.fullName) ??
-                            accounts.findValidAccount(widget.toAccount?.fullName));
-                  }),
-              FutureBuilder<Account?>(
-                  future: Provider.of<AccountsModel>(context, listen: false)
-                      .favoriteDebitAccount,
+                      decoration: const InputDecoration(
+                        hintText: 'Credit Account',
+                      ),
+                      isExpanded: true,
+                      // TODO: Put recently used first
+                      items: accounts.validTransactionAccounts.map((account) {
+                        return DropdownMenuItem(
+                          value: account,
+                          child: Text(
+                            account.fullName,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {},
+                      onSaved: (value) {
+                        if (value == null) return;
+                        _transactions[0].fullAccountName = value.fullName;
+                        _transactions[0].accountName = value.name;
+                      },
+                      validator: (value) {
+                        if (value == null) {
+                          return 'Please enter a valid account to credit.';
+                        }
+                        return null;
+                      },
+                      initialValue:
+                          accounts.findValidAccount(snapshot.data?.fullName) ??
+                          accounts.findValidAccount(widget.toAccount?.fullName),
+                    );
+                  },
+                ),
+                FutureBuilder<Account?>(
+                  future: Provider.of<AccountsModel>(
+                    context,
+                    listen: false,
+                  ).favoriteDebitAccount,
                   builder: (context, AsyncSnapshot<Account?> snapshot) {
                     return DropdownButtonFormField<Account>(
                       decoration: const InputDecoration(
@@ -190,93 +203,101 @@ class _TransactionFormState extends State<TransactionForm> {
                         }
                         return null;
                       },
-                      initialValue: accounts.findValidAccount(snapshot.data?.fullName),
+                      initialValue: accounts.findValidAccount(
+                        snapshot.data?.fullName,
+                      ),
                     );
-                  }),
-              TextFormField(
-                decoration: const InputDecoration(
-                  hintText: 'Date',
+                  },
                 ),
-                controller: _dateInputController,
-                onSaved: (value) {
-                  _transactions[0].date = DateFormat('yyyy-MM-dd')
-                      .format(DateFormat.yMd().parse(value!));
-                },
-                onTap: () async {
-                  final _now = DateTime.now();
-                  final _date = await showDatePicker(
-                    context: context,
-                    initialDate: _now,
-                    firstDate: DateTime(_now.year - 10),
-                    lastDate: DateTime(_now.year + 10),
-                  );
+                TextFormField(
+                  decoration: const InputDecoration(hintText: 'Date'),
+                  controller: _dateInputController,
+                  onSaved: (value) {
+                    _transactions[0].date = DateFormat('yyyy-MM-dd')
+                        .format(DateFormat.yMd().parse(value!));
+                  },
+                  onTap: () async {
+                    final _now = DateTime.now();
+                    final _date = await showDatePicker(
+                      context: context,
+                      initialDate: _now,
+                      firstDate: DateTime(_now.year - 10),
+                      lastDate: DateTime(_now.year + 10),
+                    );
 
-                  if (_date != null && mounted) {
-                    _dateInputController.text = DateFormat.yMd().format(_date);
-                  }
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter a valid date';
-                  }
-                  try {
-                    DateFormat.yMd().parse(value);
-                  } catch (FormatException) {
-                    return 'Please enter a valid date';
-                  }
+                    if (_date != null && mounted) {
+                      _dateInputController.text = DateFormat.yMd().format(
+                        _date,
+                      );
+                    }
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter a valid date';
+                    }
+                    try {
+                      DateFormat.yMd().parse(value);
+                    } catch (FormatException) {
+                      return 'Please enter a valid date';
+                    }
 
-                  return null;
-                },
-              ),
-              TextFormField(
-                decoration: const InputDecoration(
-                  hintText: 'Notes',
+                    return null;
+                  },
                 ),
-                textCapitalization: TextCapitalization.sentences,
-                onSaved: (value) {
-                  _transactions[0].notes = value;
-                },
-              ),
-            ],
+                TextFormField(
+                  decoration: const InputDecoration(hintText: 'Notes'),
+                  textCapitalization: TextCapitalization.sentences,
+                  onSaved: (value) {
+                    _transactions[0].notes = value;
+                  },
+                ),
+              ],
+            ),
+            key: _key,
           ),
-          key: _key,
-        ),
-        floatingActionButton:
-            // Builder(builder: (context) {
-            FloatingActionButton(
-          backgroundColor: Constants.darkBG,
-          child: Icon(Icons.save_sharp),
-          onPressed: _saving ? null : () async {
-            // Validate will return true if the form is valid, or false if
-            // the form is invalid.
-            final form = _key.currentState;
-            if (form != null && form.validate()) {
-              // Process data.
-              form.save();
+          floatingActionButton:
+              // Builder(builder: (context) {
+              FloatingActionButton(
+                backgroundColor: Constants.darkBG,
+                child: Icon(Icons.save_sharp),
+                onPressed: _saving
+                    ? null
+                    : () async {
+                        // Validate will return true if the form is valid, or false if
+                        // the form is invalid.
+                        final form = _key.currentState;
+                        if (form != null && form.validate()) {
+                          // Process data.
+                          form.save();
 
-              final id = UniqueKey().toString();
-              _transactions[0].id = id;
-              _transactions[1].id = id;
+                          final id = UniqueKey().toString();
+                          _transactions[0].id = id;
+                          _transactions[1].id = id;
 
-              setState(() => _saving = true);
-              try {
-                await Provider.of<TransactionsModel>(context, listen: false)
-                    .addAll(_transactions);
-                if (context.mounted) Navigator.pop(context, true);
-              } catch (_) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Could not save transaction.')),
-                );
-              } finally {
-                if (mounted) setState(() => _saving = false);
-              }
-            } else {
-              print("invalid form");
-            }
-          },
-        ),
-      );
-    });
+                          setState(() => _saving = true);
+                          try {
+                            await Provider.of<TransactionsModel>(
+                              context,
+                              listen: false,
+                            ).addAll(_transactions);
+                            if (context.mounted) Navigator.pop(context, true);
+                          } catch (_) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Could not save transaction.'),
+                              ),
+                            );
+                          } finally {
+                            if (mounted) setState(() => _saving = false);
+                          }
+                        } else {
+                          print("invalid form");
+                        }
+                      },
+              ),
+        );
+      },
+    );
   }
 }

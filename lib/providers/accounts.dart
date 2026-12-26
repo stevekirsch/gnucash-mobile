@@ -65,7 +65,7 @@ class Account {
       'parentFullName': parentFullName,
       'placeholder': placeholder,
       'tax': tax,
-      'type': type
+      'type': type,
     };
 
     return json;
@@ -136,8 +136,9 @@ class AccountsModel extends ChangeNotifier {
 
   Future<Account?> get favoriteCreditAccount async {
     final prefs = await _prefs;
-    final favoriteCreditAccountString =
-        prefs.getString('favoriteCreditAccount');
+    final favoriteCreditAccountString = prefs.getString(
+      'favoriteCreditAccount',
+    );
 
     if (favoriteCreditAccountString != null) {
       return Account.fromJson(jsonDecode(favoriteCreditAccountString));
@@ -180,9 +181,7 @@ class AccountsModel extends ChangeNotifier {
   }
 
   List<Account> parseAccountCSV(String csv, {bool updateState = true}) {
-    var _detector = new FirstOccurrenceSettingsDetector(
-      eols: ['\r\n', '\n'],
-    );
+    var _detector = new FirstOccurrenceSettingsDetector(eols: ['\r\n', '\n']);
 
     final _converter = CsvToListConverter(
       csvSettingsDetector: _detector,

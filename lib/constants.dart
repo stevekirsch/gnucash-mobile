@@ -15,7 +15,10 @@ class Constants {
   static ThemeData lightTheme = ThemeData(
     useMaterial3: false,
     primaryColor: lightPrimary,
-    colorScheme: ColorScheme.light(primary: lightAccent, secondary: lightAccent),
+    colorScheme: ColorScheme.light(
+      primary: lightAccent,
+      secondary: lightAccent,
+    ),
     scaffoldBackgroundColor: lightBG,
     appBarTheme: AppBarThemeData(
       backgroundColor: darkBG,
