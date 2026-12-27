@@ -33,7 +33,7 @@ class Account {
     return creditTypes.contains(type) ? -signedBalance : signedBalance;
   }
 
-
+  Account.fromJson(Map<String, dynamic> json) {
     balance = (json['balance'] as num).toDouble();
     this.children = [];
     if (json['children'] != null) {
