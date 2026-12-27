@@ -1,6 +1,6 @@
 # GnuCash Mobile — Modernization Plan
 
-Status: Static audit completed ([AUDIT.md](AUDIT.md)); toolchain/source migration compiled and analyzed with tests passing ([BUILD.md](BUILD.md)); workflow integrity, signing, security and runtime validation pending.
+Status: Static audit completed ([AUDIT.md](AUDIT.md)); toolchain/source migration compiled and analyzed with tests passing ([BUILD.md](BUILD.md)); financial data integrity is the next workstream; signing, security and runtime validation remain pending.
 Initial milestone: Android 17 stabilization.
 
 ## Objective
@@ -71,6 +71,102 @@ These are static findings, not confirmed runtime results or a complete security 
 - Exercise Android 17 on an emulator or device, including modern storage, edge-to-edge layouts, navigation, lifecycle and relevant platform behavior changes.
 - Verify exported CSV by importing it into a disposable GnuCash Desktop book.
 - Document build commands, exact versions, test evidence, residual risks and deferred Apple validation.
+
+## Implementation Roadmap
+
+The four implementation phases above describe the overall modernization approach. The workstreams below are the authoritative task-level tracker for this initiative on `maintenance/android-17`. Update checkboxes and the current workstream after each focused implementation increment, citing the relevant commit, test, build or runtime evidence. Partial implementation does not close a task; mark a task complete only when its stated completion conditions are supported by evidence. Release acceptance criteria below remain independent gates.
+
+**Current workstream: 4. Financial data integrity.** Local development and runtime smoke testing may proceed in parallel using synthetic data only. Do not install over an existing financial-data-bearing installation or use real financial records while release blockers remain.
+
+| Workstream | Status | Evidence / next step |
+| --- | --- | --- |
+| 1. Project governance | Complete | AGENTS.md and this initiative's scope and acceptance criteria |
+| 2. Comprehensive static audit | Complete | [AUDIT.md](AUDIT.md); static findings, not runtime or full security certification |
+| 3. Toolchain and build compatibility | Complete (build baseline) | [BUILD.md](BUILD.md); CI analysis, tests and debug/unsigned release builds passed |
+| 4. Financial data integrity | Next; foundational fixes implemented | Resolve persistence, deletion, amount/sign mapping and CSV correctness blockers |
+| 5. Platform compatibility and security | Pending; prerequisite changes implemented | Runtime document access, platform configuration and security review |
+| 6. Validation and stabilization | Pending; initial CI validation passed | Final regression, Android 17 runtime, signing and release gates |
+
+### 1. Project governance
+
+- [x] Establish product purpose, architectural boundaries and Android-first, cross-platform engineering principles in AGENTS.md.
+- [x] Define the Android 17 stabilization objective, scope, governing decisions and release acceptance criteria.
+- [x] Establish `maintenance/android-17` as the initiative branch, with main unchanged pending review.
+- [x] Establish financial-data safeguards, synthetic-fixture policy and change-control rules.
+
+### 2. Comprehensive static audit
+
+- [x] Inventory source, tests, native platform projects, build configuration, dependencies and existing data contracts.
+- [x] Identify and prioritize build blockers, financial correctness and persistence defects, dependency advisories and platform/security concerns.
+- [x] Document source evidence, remediation options, regression scenarios and review decisions in [AUDIT.md](AUDIT.md).
+
+The audit is complete for its recorded snapshot. Its findings remain open until independently remediated and validated; the full resolved dependency/native security review belongs to workstream 5.
+
+### 3. Toolchain and build compatibility
+
+- [x] Migrate shared Dart source to sound null safety and replace removed Flutter APIs while retaining existing workflows.
+- [x] Pin a compatible stable Flutter/Dart baseline and resolved dependency versions; commit the solver-generated lockfile and enforce it in CI.
+- [x] Modernize Android embedding, declarative Gradle integration and supported AGP, Gradle, Kotlin and JDK configuration; restore the verified Gradle wrapper.
+- [x] Configure Android compile SDK 37.0, target SDK 37 and minimum SDK 24; retain application identity.
+- [x] Preserve iOS/iPadOS projects and bundle identity; align the Apple deployment floor to iOS 15.0 for the selected toolchain. Apple build/runtime validation remains deferred.
+- [x] Document exact tested toolchain, commands, dependency changes and limitations in [BUILD.md](BUILD.md).
+- [x] Establish a successful CI baseline: dependency resolution, formatting, analysis (zero warnings/errors; documented informational deprecations), four synthetic tests, debug APK and unsigned release APK compilation.
+
+Evidence: [BUILD.md](BUILD.md), including GitHub Actions run 51985700744 and the subsequent committed resolver lockfile/formatter output. Build compatibility is complete as a baseline, not evidence of release readiness, signing, installability or Android 17 runtime stability. Remaining platform and final-build checks are covered by workstreams 5 and 6.
+
+### 4. Financial data integrity — NEXT
+
+Prioritize the P0 persistence, deletion, account import and debit/credit correctness blockers in AUDIT.md (A01–A03, A05), together with related read/mutation behavior (A11–A12). The intent is to keep existing on-disk paths, CSV schema, transaction grouping and preference keys unless a material change is explicitly approved.
+
+Completed foundations (recorded in BUILD.md; not closure of the broader audit findings):
+
+- [x] Await account and transaction save writes and add basic account-import parsing and missing-file/cancellation/stale-favorite guards.
+- [x] Disable automatic deletion on export; export is not confirmation of successful desktop import.
+
+Remaining implementation and focused regression tasks:
+
+- [ ] Make account and transaction persistence recovery-safe (atomic replacement or equivalent); serialize conflicting writes and prevent overlapping saves/deletes from producing partial or lost records. (A01, A05, A11, A15)
+- [ ] Distinguish missing/empty storage from corrupt/unreadable data, propagate errors, keep memory and disk state coherent, and report success only after durable completion. Preserve prior data on failure. (A01, A05, A11)
+- [ ] Delete by exact transaction ID using CSV-aware parsing and serialization, preserving all unrelated split rows and valid CSV, including quoted/multiline fields. (A02)
+- [ ] Make explicit manual account/transaction deletion awaited, confirmed and safe for pending records; prevent inadvertent orphaning or data loss. (A12)
+- [ ] Validate full account-tree imports before replacement: expected schema, required fields, duplicate/missing hierarchy entries, valid encoding and bounded input size; handle cancellation and malformed files without replacing good data. (A05–A06, A17)
+- [ ] Resolve favorites and account choices by valid full account identity; handle stale preferences and missing accounts; correct descendant-boundary aggregation and mobile totals. (A07, A13)
+- [ ] Verify debit/credit amount sign mapping using a synthetic expense and transfer in a disposable GnuCash Desktop book; correct new-transaction mapping if the defect is reproduced. Never silently reinterpret or reverse preexisting records. (A03)
+- [ ] Validate amounts, supported precision, dates, distinct eligible accounts and balanced splits; preserve decimal accuracy and canonical CSV representation without expanding accounting features. (A08–A09)
+- [ ] Use collision-resistant persistent transaction identifiers and stable UI identity; preserve prior IDs and validate repeated identical purchases and grouping. (A10)
+- [ ] Count and export a coherent snapshot by parsed transaction IDs, not physical lines; preserve exact fields, quotation, newlines and grouping. Ensure export success/failure is explicit, with all staged records retained. (A04, A14)
+- [ ] Add focused synthetic regression tests for failure/recovery, concurrent or repeated actions, clean and corrupt storage, exact-ID deletion, existing-format reads, account imports/favorites, amounts/signs and balanced CSV grouping. (A01–A15, A17, A19)
+- [ ] Exercise the corrected workflows with representative synthetic data, verify GnuCash Desktop CSV import (accounts, dates, texts, grouping, amounts, debit/credit and balance), and record actual results. Do not mark financial integrity complete merely because the build or automated tests pass.
+
+### 5. Platform compatibility and security
+
+Prerequisite changes already completed during the build migration:
+
+- [x] Replace the obsolete path-based picker integration with a maintained user-authorized byte-based document import/save API in shared Flutter code.
+- [x] Move the legacy directly pinned dependencies to compatible resolved versions, including the file_picker and archive advisory remediation documented in BUILD.md. Full advisory closure and native graph scanning are still pending.
+
+Remaining implementation and review:
+
+- [ ] Verify Android document-provider import/export (including local and cloud providers, cancellation, denied/failed writes, filename conflicts and correct output bytes); avoid broad storage or unnecessary network permissions. (A04, A17)
+- [ ] Review lifecycle, mounting, asynchronous navigation, duplicate-tap/loading safeguards, edge-to-edge, keyboard, splash and platform UI compatibility; fix material defects without redesign. (A15, A18, B05–B06)
+- [ ] Review merged release manifest, permissions, release dependency graph and actual APK; verify native/ZIP/ELF 16 KB page alignment. Review Jetifier and temporary Kotlin/AGP DSL compatibility flags and retain only justified flags. (B06–B07, D06)
+- [ ] Scan resolved Dart runtime/dev and Android native dependencies, document actual findings and remediation or explicit risk acceptance. Preserve Apple compatibility; defer native Apple dependency resolution/scanning to macOS where required. (D01–D06, B08)
+- [ ] Remove sensitive financial-record logging and sanitize user-visible and diagnostic errors. Review export privacy and privacy statement against actual behavior. (A16)
+- [ ] Review and obtain owner approval for backup/data-exposure/recovery policy; implement approved safeguards without introducing silent data loss or unapproved cloud transfer.
+- [ ] Document remaining cross-platform debt, native validation to perform on macOS/Xcode, and any owner decisions required before release. Do not claim Apple build/runtime validation has passed.
+
+### 6. Validation and stabilization
+
+- [x] Establish the initial CI compilation and automated-test baseline (workstream 3; four synthetic tests and debug/unsigned release builds).
+- [x] Document local Windows validation instructions and explicitly defer macOS/Xcode/iOS/iPadOS build/runtime validation in BUILD.md.
+- [ ] Run final formatting, enforced-lockfile resolution, static analysis and expanded synthetic regression tests against the corrected source.
+- [ ] Build the final Android debug and release APKs; verify package identity, target API 37, manifest, native alignment and release artifact integrity with recorded evidence.
+- [ ] Install on an isolated Android 17 emulator/device using synthetic data; exercise all existing workflows, storage, restart, failed/canceled operations, navigation, dark/light theme, locale, rotation, keyboard and edge-to-edge behavior. Validate relevant regression matrix scenarios in AUDIT.md.
+- [ ] Independently validate the final desktop CSV round trip and data-integrity regression results against a disposable GnuCash book.
+- [ ] Verify existing-format compatibility and safe upgrade/recovery with an authorized test installation and matching signing identity; do not uninstall an existing financial-data-bearing app to circumvent a signature mismatch.
+- [ ] Confirm owner-controlled release signing/identity and document signing and installation instructions; verify a separately signed release install without committing secrets or publishing.
+- [ ] Document final test/build/runtime and security evidence, explicitly accepted residual risks, deferred Apple checks and review decisions; check off the release acceptance criteria only when supported by observed results.
+- [ ] Prepare the reviewable Android 17 release candidate for owner review. Do not merge to main or publish a release without authorization.
 
 ## Acceptance criteria
 
