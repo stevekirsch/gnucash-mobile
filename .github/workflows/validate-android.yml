@@ -44,8 +44,29 @@ jobs:
           flutter pub outdated
 
       - name: Verify Dart formatting
+        id: formatting
         if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
-        run: dart format --output=none --set-exit-if-changed lib test
+        shell: bash
+        run: |
+          set -euo pipefail
+          if dart format --output=none --set-exit-if-changed lib test; then
+            exit 0
+          fi
+          # Capture the precise formatter changes without testing modified source.
+          dart format lib test
+          git diff -- lib test > "$RUNNER_TEMP/dart-format.patch"
+          cat "$RUNNER_TEMP/dart-format.patch"
+          git restore -- lib test
+          exit 1
+
+      - name: Preserve Dart formatting patch for review
+        if: ${{ !cancelled() && steps.formatting.outcome == 'failure' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: dart-format-patch
+          path: ${{ runner.temp }}/dart-format.patch
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Flutter analysis
         if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
