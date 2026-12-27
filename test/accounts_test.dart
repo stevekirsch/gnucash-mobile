@@ -62,4 +62,33 @@ void main() {
     expect(model.findValidAccount('Assets:001'), root.children.single);
     expect(model.findValidAccount('Missing'), isNull);
   });
+
+  test('account totals use GnuCash credit-account display signs', () {
+    Account account(String type) => Account.fromList([
+      type,
+      'Test',
+      'Test',
+      '',
+      '',
+      '',
+      '',
+      'USD',
+      'CURRENCY',
+      'F',
+      'F',
+      'F',
+    ]);
+
+    for (final type in ['CREDIT', 'PAYABLE', 'LIABILITY', 'EQUITY', 'INCOME']) {
+      final creditAccount = account(type);
+      expect(creditAccount.displayBalance(-25.0), 25.0, reason: type);
+      expect(creditAccount.displayBalance(5.0), -5.0, reason: type);
+      expect(creditAccount.displayBalance(0.0).isNegative, isFalse);
+    }
+    for (final type in ['ASSET', 'BANK', 'CASH', 'RECEIVABLE', 'EXPENSE']) {
+      final debitAccount = account(type);
+      expect(debitAccount.displayBalance(25.0), 25.0, reason: type);
+      expect(debitAccount.displayBalance(-5.0), -5.0, reason: type);
+    }
+  });
 }

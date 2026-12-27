@@ -51,9 +51,11 @@ class ListOfAccounts extends StatelessWidget {
               final _simpleCurrencyValue = hasInvalidAmount
                   ? "Invalid amount"
                   : _simpleCurrencyNumberFormat.format(
-                      _transactions.fold<double>(
-                        0.0,
-                        (sum, entry) => sum + entry.amount!,
+                      _account.displayBalance(
+                        _transactions.fold<double>(
+                          0.0,
+                          (sum, entry) => sum + entry.amount!,
+                        ),
                       ),
                     );
 

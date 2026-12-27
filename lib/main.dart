@@ -187,18 +187,15 @@ class _MyHomePageState extends State<MyHomePage> {
                         listen: true,
                       ).transactions,
                       builder: (context, AsyncSnapshot<List<Transaction>?> snapshot) {
-                        final count =
-                            snapshot.data
-                                ?.map((entry) => entry.id)
-                                .toSet()
-                                .length ??
-                            0;
+                        final entries = snapshot.data ?? [];
+                        final ids = entries.map((entry) => entry.id).toSet();
+                        final count = ids.length;
                         return ListTile(
                           title: Text('Delete $count Transaction(s)'),
                           onTap: () {
-                            if (snapshot.hasError ||
-                                snapshot.connectionState !=
-                                    ConnectionState.done) {
+                            final state = snapshot.connectionState;
+                            final loaded = state == ConnectionState.done;
+                            if (snapshot.hasError || !loaded) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text(

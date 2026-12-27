@@ -30,8 +30,9 @@ class _ExportState extends State<Export> {
     try {
       final now = DateTime.now();
       final date = DateFormat('yyyyMMdd').format(now);
+      final timestamp = now.microsecondsSinceEpoch;
       final destination = await FilePicker.saveFile(
-        fileName: '${date}_${now.microsecondsSinceEpoch}.gnucash_transactions.csv',
+        fileName: '${date}_$timestamp.gnucash_transactions.csv',
         mimeType: 'text/csv',
         bytes: Uint8List.fromList(utf8.encode(csv)),
       );

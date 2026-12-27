@@ -25,7 +25,15 @@ class Account {
   late String type;
   late String name;
 
-  Account.fromJson(Map<String, dynamic> json) {
+  // Match GnuCash's default Credit Accounts display preference. This is
+  // presentation only; stored/exported split amounts retain their signs.
+  double displayBalance(double signedBalance) {
+    if (signedBalance == 0) return 0.0;
+    const creditTypes = {'CREDIT', 'PAYABLE', 'LIABILITY', 'EQUITY', 'INCOME'};
+    return creditTypes.contains(type) ? -signedBalance : signedBalance;
+  }
+
+
     balance = (json['balance'] as num).toDouble();
     this.children = [];
     if (json['children'] != null) {
