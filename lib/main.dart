@@ -186,68 +186,81 @@ class _MyHomePageState extends State<MyHomePage> {
                         context,
                         listen: true,
                       ).transactions,
-                      builder: (context, AsyncSnapshot<List<Transaction>?> snapshot) {
-                        final entries = snapshot.data ?? [];
-                        final ids = entries.map((entry) => entry.id).toSet();
-                        final count = ids.length;
-                        return ListTile(
-                          title: Text('Delete $count Transaction(s)'),
-                          onTap: () {
-                            final state = snapshot.connectionState;
-                            final loaded = state == ConnectionState.done;
-                            if (snapshot.hasError || !loaded) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Transactions are not available.',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-                            if (snapshot.data?.isEmpty ?? true) {
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text("No transactions to delete."),
-                                ),
-                              );
-                              return;
-                            }
-
-                            _showConfirm(
-                              context,
-                              'Are you sure you want to delete transactions?',
-                              () async {
-                                Navigator.pop(context);
-                                try {
-                                  await context
-                                      .read<TransactionsModel>()
-                                      .removeAll();
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Transactions deleted.'),
-                                    ),
-                                  );
-                                } catch (_) {
-                                  if (!context.mounted) return;
+                      builder:
+                          (
+                            context,
+                            AsyncSnapshot<List<Transaction>?> snapshot,
+                          ) {
+                            final entries = snapshot.data ?? [];
+                            final ids = entries
+                                .map((entry) => entry.id)
+                                .toSet();
+                            final count = ids.length;
+                            return ListTile(
+                              title: Text('Delete $count Transaction(s)'),
+                              onTap: () {
+                                final state = snapshot.connectionState;
+                                final loaded = state == ConnectionState.done;
+                                if (snapshot.hasError || !loaded) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                       content: Text(
-                                        'Could not delete transactions.',
+                                        'Transactions are not available.',
                                       ),
                                     ),
                                   );
+                                  return;
                                 }
-                              },
-                              () {
-                                Navigator.of(context).pop();
+                                if (snapshot.data?.isEmpty ?? true) {
+                                  Navigator.pop(context);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        "No transactions to delete.",
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+
+                                _showConfirm(
+                                  context,
+                                  'Are you sure you want to delete transactions?',
+                                  () async {
+                                    Navigator.pop(context);
+                                    try {
+                                      await context
+                                          .read<TransactionsModel>()
+                                          .removeAll();
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Transactions deleted.',
+                                              ),
+                                            ),
+                                          );
+                                    } catch (_) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Could not delete transactions.',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  () {
+                                    Navigator.of(context).pop();
+                                  },
+                                );
                               },
                             );
                           },
-                        );
-                      },
                     ),
                   ],
                 ),
