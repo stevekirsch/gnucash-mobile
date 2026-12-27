@@ -38,6 +38,7 @@ class _TransactionFormState extends State<TransactionForm> {
   @override
   Widget build(BuildContext context) {
     final _node = FocusScope.of(context);
+    final expenseContext = widget.toAccount?.type == 'EXPENSE';
     final _simpleCurrencyNumberFormat = NumberFormat.simpleCurrency(
       locale: Localizations.localeOf(context).toString(),
     );
@@ -73,13 +74,16 @@ class _TransactionFormState extends State<TransactionForm> {
                     ),
                     onEditingComplete: () => _node.nextFocus(),
                     onSaved: (value) {
+                      final formatted = value!;
                       final _amount = _simpleCurrencyNumberFormat
-                          .parse(value!)
+                          .parse(formatted)
                           .toDouble();
-                      _transactions[0].amount = _amount;
-                      _transactions[0].amountWithSymbol = value;
-                      _transactions[1].amount = -_amount;
-                      _transactions[1].amountWithSymbol = "-$value";
+                      Transaction.setDebitCreditAmounts(
+                        debit: _transactions[1],
+                        credit: _transactions[0],
+                        magnitude: _amount,
+                        formattedAmount: formatted,
+                      );
                     },
                     textInputAction: TextInputAction.next,
                     validator: (value) {
@@ -89,8 +93,9 @@ class _TransactionFormState extends State<TransactionForm> {
 
                       try {
                         final amount = _simpleCurrencyNumberFormat.parse(value);
-                        if (!amount.isFinite)
-                          return 'Please enter a valid amount';
+                        if (!amount.isFinite || amount <= 0) {
+                          return 'Please enter a positive amount';
+                        }
                       } on FormatException {
                         return 'Please enter a valid amount';
                       }
@@ -168,8 +173,12 @@ class _TransactionFormState extends State<TransactionForm> {
                         return null;
                       },
                       initialValue:
-                          accounts.findValidAccount(snapshot.data?.fullName) ??
-                          accounts.findValidAccount(widget.toAccount?.fullName),
+                          (expenseContext
+                              ? null
+                              : accounts.findValidAccount(
+                                  widget.toAccount?.fullName,
+                                )) ??
+                          accounts.findValidAccount(snapshot.data?.fullName),
                     );
                   },
                 ),
@@ -203,9 +212,13 @@ class _TransactionFormState extends State<TransactionForm> {
                         }
                         return null;
                       },
-                      initialValue: accounts.findValidAccount(
-                        snapshot.data?.fullName,
-                      ),
+                      initialValue:
+                          (expenseContext
+                              ? accounts.findValidAccount(
+                                  widget.toAccount?.fullName,
+                                )
+                              : null) ??
+                          accounts.findValidAccount(snapshot.data?.fullName),
                     );
                   },
                 ),
@@ -270,7 +283,7 @@ class _TransactionFormState extends State<TransactionForm> {
                           // Process data.
                           form.save();
 
-                          final id = UniqueKey().toString();
+                          final id = Transaction.newId();
                           _transactions[0].id = id;
                           _transactions[1].id = id;
 

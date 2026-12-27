@@ -1,6 +1,6 @@
 # GnuCash Mobile — Modernization Plan
 
-Status: Static audit completed ([AUDIT.md](AUDIT.md)); toolchain/source migration compiled and analyzed with tests passing ([BUILD.md](BUILD.md)); financial data integrity is the next workstream; signing, security and runtime validation remain pending.
+Status: Static audit completed ([AUDIT.md](AUDIT.md)); toolchain/source migration compiled and analyzed with tests passing ([BUILD.md](BUILD.md)); financial data integrity work is in progress; signing, security and runtime validation remain pending.
 Initial milestone: Android 17 stabilization.
 
 ## Objective
@@ -76,14 +76,14 @@ These are static findings, not confirmed runtime results or a complete security 
 
 The four implementation phases above describe the overall modernization approach. The workstreams below are the authoritative task-level tracker for this initiative on `maintenance/android-17`. Update checkboxes and the current workstream after each focused implementation increment, citing the relevant commit, test, build or runtime evidence. Partial implementation does not close a task; mark a task complete only when its stated completion conditions are supported by evidence. Release acceptance criteria below remain independent gates.
 
-**Current workstream: 4. Financial data integrity.** Local development and runtime smoke testing may proceed in parallel using synthetic data only. Do not install over an existing financial-data-bearing installation or use real financial records while release blockers remain.
+**Current workstream: 4. Financial data integrity (in progress).** Local development and runtime smoke testing may proceed in parallel using synthetic data only. Do not install over an existing financial-data-bearing installation or use real financial records while release blockers remain.
 
 | Workstream | Status | Evidence / next step |
 | --- | --- | --- |
 | 1. Project governance | Complete | AGENTS.md and this initiative's scope and acceptance criteria |
 | 2. Comprehensive static audit | Complete | [AUDIT.md](AUDIT.md); static findings, not runtime or full security certification |
 | 3. Toolchain and build compatibility | Complete (build baseline) | [BUILD.md](BUILD.md); CI analysis, tests and debug/unsigned release builds passed |
-| 4. Financial data integrity | Next; foundational fixes implemented | Resolve persistence, deletion, amount/sign mapping and CSV correctness blockers |
+| 4. Financial data integrity | In progress | Initial transaction sign and storage/deletion changes; validation pending |
 | 5. Platform compatibility and security | Pending; prerequisite changes implemented | Runtime document access, platform configuration and security review |
 | 6. Validation and stabilization | Pending; initial CI validation passed | Final regression, Android 17 runtime, signing and release gates |
 
@@ -114,7 +114,7 @@ The audit is complete for its recorded snapshot. Its findings remain open until 
 
 Evidence: [BUILD.md](BUILD.md), including GitHub Actions run 51985700744 and the subsequent committed resolver lockfile/formatter output. Build compatibility is complete as a baseline, not evidence of release readiness, signing, installability or Android 17 runtime stability. Remaining platform and final-build checks are covered by workstreams 5 and 6.
 
-### 4. Financial data integrity — NEXT
+### 4. Financial data integrity — IN PROGRESS
 
 Prioritize the P0 persistence, deletion, account import and debit/credit correctness blockers in AUDIT.md (A01–A03, A05), together with related read/mutation behavior (A11–A12). The intent is to keep existing on-disk paths, CSV schema, transaction grouping and preference keys unless a material change is explicitly approved.
 
@@ -122,6 +122,8 @@ Completed foundations (recorded in BUILD.md; not closure of the broader audit fi
 
 - [x] Await account and transaction save writes and add basic account-import parsing and missing-file/cancellation/stale-favorite guards.
 - [x] Disable automatic deletion on export; export is not confirmation of successful desktop import.
+
+**Local smoke test and first integrity increment (2026-12-27).** The owner reported successful Android emulator launch, account-tree import, transaction export and GnuCash Desktop CSV import. An expense correctly selected as the mobile Debit Account appeared as a credit-card payment; this reproduces A03. It is not a financial correctness pass. The first source increment corrects signs for new entries, defaults an expense account context to the debit side, adds secure random transaction IDs and rejects duplicate/unbalanced new pairs. It serializes transaction reads and writes, validates stored row shape and finite amounts, replaces the transaction file through a flushed same-filesystem temporary file, removes exact transaction IDs without parsing physical lines, and waits for manual transaction deletion before showing success. Existing row fields and signs are retained; no legacy record correction is attempted. Synthetic regression tests cover signs, concurrent saves, exact-ID/quoted multiline deletion, malformed-storage rejection, reopening and clearing data. CI and Android/Desktop retesting of this increment are pending; account import validation, account persistence/recovery, full amount precision/locale validation, account deletion safety, and the remaining audit findings are still open.
 
 Remaining implementation and focused regression tasks:
 

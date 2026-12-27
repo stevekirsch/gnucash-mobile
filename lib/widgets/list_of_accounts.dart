@@ -38,7 +38,8 @@ class ListOfAccounts extends StatelessWidget {
               final List<Transaction> _transactions = [];
               for (var key
                   in transactionsModel.transactionsByAccountFullName.keys) {
-                if (key.startsWith(_account.fullName)) {
+                if (key == _account.fullName ||
+                    key.startsWith('${_account.fullName}:')) {
                   _transactions.addAll(
                     transactionsModel.transactionsByAccountFullName[key]!,
                   );

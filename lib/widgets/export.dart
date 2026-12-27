@@ -31,7 +31,7 @@ class _ExportState extends State<Export> {
       final now = DateTime.now();
       final date = DateFormat('yyyyMMdd').format(now);
       final destination = await FilePicker.saveFile(
-        fileName: '${date}_${now.millisecond}.gnucash_transactions.csv',
+        fileName: '${date}_${now.microsecondsSinceEpoch}.gnucash_transactions.csv',
         mimeType: 'text/csv',
         bytes: Uint8List.fromList(utf8.encode(csv)),
       );
@@ -59,6 +59,9 @@ class _ExportState extends State<Export> {
             final csv = snapshot.data;
             if (snapshot.connectionState != ConnectionState.done) {
               return const CircularProgressIndicator();
+            }
+            if (snapshot.hasError) {
+              return const Text('Could not read transactions for export.');
             }
             if (csv == null) {
               return const Text('No transactions to export.');

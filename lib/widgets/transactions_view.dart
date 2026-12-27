@@ -34,12 +34,50 @@ class TransactionsView extends StatelessWidget {
                 : _simpleCurrencyNumberFormat.format(amount);
             return Dismissible(
               background: Container(color: Colors.red),
-              key: Key(_transaction.description + _transaction.fullAccountName),
-              onDismissed: (direction) async {
-                transactions.remove(_transaction);
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text("Transaction removed.")));
+              key: ValueKey((_transaction.id, _transaction.fullAccountName, i)),
+              confirmDismiss: (direction) async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Delete transaction?'),
+                    content: const Text('Both entries will be removed.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: const Text('Delete'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !context.mounted) return false;
+                try {
+                  final removed = await transactions.remove(_transaction);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          removed
+                              ? 'Transaction removed.'
+                              : 'Transaction no longer exists.',
+                        ),
+                      ),
+                    );
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not remove transaction.'),
+                      ),
+                    );
+                  }
+                }
+                // The provider updates the list after persistence succeeds.
+                return false;
               },
               child: ListTile(
                 title: Text(_transaction.description),
